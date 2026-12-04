@@ -78,3 +78,7 @@ sibyl check
 oMLX 把引擎端首 token 時間當作 streaming 的 `prompt_eval_duration`，所以它是 prefill 的近似值，包含首 token 及引擎開銷。有效 prefill 只計未命中的 tokens；短續跑仍有固定開銷，因此 tok/s 會下降，即使首 token 更早到達。整段生成速度以輸出 tokens 合計除以引擎的生成時間合計，並計入推理 tokens。第二段首次請求有 prefill 記憶體節流。這組結果反映同一會話的快取重用，尚未做停用快取的對照或重複取中位數。
 
 原始紀錄位於 `.runtime/file-agent-benchmark.log`、`.runtime/file-agent-benchmark-server.log`、`.runtime/file-agent-benchmark-prewarm.log`。
+
+## 授權
+
+本 repo 的程式與文件採用 [MIT License](LICENSE)。模型權重由上游模型倉庫提供，授權請見 [Inkling 2 Mini 模型卡](https://huggingface.co/thinkingmachines/Inkling-2-Mini)。
