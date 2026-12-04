@@ -82,3 +82,7 @@ oMLX 把引擎端首 token 時間當作 streaming 的 `prompt_eval_duration`，�
 ## 授權
 
 本 repo 的程式與文件採用 [MIT License](LICENSE)。模型權重由上游模型倉庫提供，授權請見 [Inkling 2 Mini 模型卡](https://huggingface.co/thinkingmachines/Inkling-2-Mini)。
+
+## 資源用量
+
+同一組讀寫任務的 RAM 峰值、模型與依賴大小，以及 SQLite 和 SSD 快取開銷，見 [M2 Pro 記憶體與磁碟實測](docs/setup/2026-12-04-memory-and-disk.md)。
