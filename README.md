@@ -57,6 +57,8 @@ sibyl check
 
 ## Pi Durable 連續讀寫檔案跑分
 
+在 M2 Pro 32 GiB 上跑連續讀寫任務，實測最快的設定是 **關閉 MTP、開啟 SSD prefix cache、使用 FP16 activations**。模型預熱後，兩段任務合計中位數 **17.60 秒**，第二段約 **0.86 秒收到首 token、7.89 秒完成**。MTP 開關、快取和 activation dtype 的對照見 [M2 Pro 加速實測與建議](docs/setup/2026-12-04-acceleration-benchmark.md)。
+
 2026-12-04 13:44（台北時間）在 M2 Pro 19 核 GPU／32 GB、oMLX 0.8.5、Inkling 2 Mini oQ3e、Pi Durable 1.8.0 實測一次。使用套件的 `CodingTools`、`NodeExecutionEnv`、SQLite，沒有額外 system prompt。8K context、FP16 activations、MTP 關閉、prefix cache 開啟。先用無關短請求載入模型，整段預熱 **16.63 秒**，其中引擎回報模型載入 **8.61 秒**。接著建立全新 agent 和對話，初始化 **25 ms**。
 
 兩個任務在同一個 Node 程序、同一段 SQLite 對話連續提交。每段都實際執行 `write`、`read`，最後回傳並驗證檔案內容。任務總時間從 `submit` 之前計到 SQLite 提交結束，包含三次模型請求、兩次工具執行及 harness 等待。
@@ -75,7 +77,7 @@ sibyl check
 | 2／產生 read 呼叫 | 1,271／1,187 | 0.86 秒 | 98.1 tok/s | 29／25.4 tok/s |
 | 2／最終回覆 | 1,311／1,270 | 1.10 秒 | 37.2 tok/s | 39／26.3 tok/s |
 
-oMLX 把引擎端首 token 時間當作 streaming 的 `prompt_eval_duration`，所以它是 prefill 的近似值，包含首 token 及引擎開銷。有效 prefill 只計未命中的 tokens；短續跑仍有固定開銷，因此 tok/s 會下降，即使首 token 更早到達。整段生成速度以輸出 tokens 合計除以引擎的生成時間合計，並計入推理 tokens。第二段首次請求有 prefill 記憶體節流。這組結果反映同一會話的快取重用，尚未做停用快取的對照或重複取中位數。
+oMLX 把引擎端首 token 時間當作 streaming 的 `prompt_eval_duration`，所以它是 prefill 的近似值，包含首 token 及引擎開銷。有效 prefill 只計未命中的 tokens；短續跑仍有固定開銷，因此 tok/s 會下降，即使首 token 更早到達。整段生成速度以輸出 tokens 合計除以引擎的生成時間合計，並計入推理 tokens。第二段首次請求有 prefill 記憶體節流。上表為初次單輪測量，後續的三輪中位數與快取對照見本節開頭的加速報告。
 
 原始紀錄位於 `.runtime/file-agent-benchmark.log`、`.runtime/file-agent-benchmark-server.log`、`.runtime/file-agent-benchmark-prewarm.log`。
 
