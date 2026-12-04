@@ -54,3 +54,27 @@ sibyl check
 310-token 樣本約 29.1 tok/s，包含 provider 計入輸出的 reasoning tokens。長 prompt 樣本的 prefill 觸發 oMLX 記憶體節流。這次使用單次樣本，原始紀錄在 `.runtime/live-suite.log` 和 `.runtime/serve.log`。
 
 本機背景服務使用當前登入工作階段的 launchd job `local.inkling-pi-durable-lab.omlx`。要改用前景模式或變更模型設定，先執行 `launchctl remove local.inkling-pi-durable-lab.omlx`，再從 repo 目錄執行 `scripts/serve.sh`。
+
+## Pi Durable 連續讀寫檔案跑分
+
+2026-12-04 13:44（台北時間）在 M2 Pro 19 核 GPU／32 GB、oMLX 0.8.5、Inkling 2 Mini oQ3e、Pi Durable 1.8.0 實測一次。使用套件的 `CodingTools`、`NodeExecutionEnv`、SQLite，沒有額外 system prompt。8K context、FP16 activations、MTP 關閉、prefix cache 開啟。先用無關短請求載入模型，整段預熱 **16.63 秒**，其中引擎回報模型載入 **8.61 秒**。接著建立全新 agent 和對話，初始化 **25 ms**。
+
+兩個任務在同一個 Node 程序、同一段 SQLite 對話連續提交。每段都實際執行 `write`、`read`，最後回傳並驗證檔案內容。任務總時間從 `submit` 之前計到 SQLite 提交結束，包含三次模型請求、兩次工具執行及 harness 等待。
+
+| 任務 | 結果 | 任務總時間 | 第一次呼叫的應用端 TTFT | 實算輸入 tokens 合計 | Prefill 近似時間合計 | 生成速度 |
+|---|---|---:|---:|---:|---:|---:|
+| 全新對話 | 寫入並讀回 `first.txt` | 11.602 秒 | 3.386 秒 | 1,099 | 5.36 秒 | 23.2 tok/s |
+| 同一對話續跑 | 寫入並讀回 `second.txt` | 8.942 秒 | 1.497 秒 | 217 | 3.38 秒 | 25.5 tok/s |
+
+| 任務／模型請求 | 輸入／快取 tokens | 引擎回報 prompt eval | 有效 prefill | 生成 tokens／速度 |
+|---|---:|---:|---:|---:|
+| 1／產生 write 呼叫 | 971／0 | 3.29 秒 | 295.3 tok/s | 75／23.4 tok/s |
+| 1／產生 read 呼叫 | 1,058／970 | 1.15 秒 | 76.4 tok/s | 29／22.5 tok/s |
+| 1／最終回覆 | 1,097／1,057 | 0.92 秒 | 43.5 tok/s | 37／23.5 tok/s |
+| 2／產生 write 呼叫 | 1,188／1,096 | 1.42 秒 | 64.9 tok/s | 71／25.0 tok/s |
+| 2／產生 read 呼叫 | 1,271／1,187 | 0.86 秒 | 98.1 tok/s | 29／25.4 tok/s |
+| 2／最終回覆 | 1,311／1,270 | 1.10 秒 | 37.2 tok/s | 39／26.3 tok/s |
+
+oMLX 把引擎端首 token 時間當作 streaming 的 `prompt_eval_duration`，所以它是 prefill 的近似值，包含首 token 及引擎開銷。有效 prefill 只計未命中的 tokens；短續跑仍有固定開銷，因此 tok/s 會下降，即使首 token 更早到達。整段生成速度以輸出 tokens 合計除以引擎的生成時間合計，並計入推理 tokens。第二段首次請求有 prefill 記憶體節流。這組結果反映同一會話的快取重用，尚未做停用快取的對照或重複取中位數。
+
+原始紀錄位於 `.runtime/file-agent-benchmark.log`、`.runtime/file-agent-benchmark-server.log`、`.runtime/file-agent-benchmark-prewarm.log`。
