@@ -1,0 +1,23 @@
+schema_version = 1
+format = "sibyl-1"
+openspec_profile = "1.12.0-common"
+checks = []
+skill_paths = []
+
+[stores]
+ledger = "project-ledger"
+roadmap = "project-roadmap"
+rules = "project-rules"
+lessons = "lesson-learned"
+designs = "docs/design"
+
+[policy]
+max_parallel = 2
+independent_review = false
+required_checks = []
+protected_paths = [
+    ".sibyl/",
+    "project-rules/",
+    ".github/",
+]
+record_branch = "main"
